@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mushtara — Procurement Operating System</title>
+<style>
+  :root{
+    --teal:#0D4044; --teal-dk:#09363A; --teal-md:#2E6B6F; --teal-soft:#EEF4F3; --teal-line:#D5E3E1;
+    --gold:#DEBA6D; --gold-dk:#B8934A; --gold-soft:#FAF3E3;
+    --ink:#1A2B2D; --mute:#5E7375; --bg:#F7FAF9; --card:#FFFFFF;
+    --green:#1E7B4F; --green-soft:#E7F4EC; --red:#B3452F; --red-soft:#F9ECE8;
+    --radius:12px; --shadow:0 1px 3px rgba(13,64,68,.08),0 4px 14px rgba(13,64,68,.06);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+
+  .topbar{background:var(--card);border-bottom:1px solid var(--teal-line);display:flex;align-items:center;gap:20px;padding:0 24px;height:60px;position:sticky;top:0;z-index:50}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;color:var(--teal-dk);letter-spacing:.2px}
+  .logo .mark{width:34px;height:34px;border-radius:9px;background:conic-gradient(from 210deg,var(--teal) 0 62%,var(--gold) 62% 100%);position:relative;flex-shrink:0}
+  .logo .mark::after{content:"";position:absolute;inset:9px;background:var(--card);border-radius:4px;transform:rotate(45deg)}
+  .logo small{display:block;font-size:10px;font-weight:500;color:var(--mute);letter-spacing:.4px;margin-top:1px}
+  .nav{display:flex;gap:4px;margin-inline-start:16px}
+  .nav button{border:none;background:transparent;padding:9px 15px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--mute);cursor:pointer;transition:.15s}
+  .nav button:hover{background:var(--teal-soft);color:var(--teal-dk)}
+  .nav button.active{background:var(--teal);color:#fff}
+  .top-right{margin-inline-start:auto;display:flex;align-items:center;gap:14px}
+  .lang{border:1.5px solid var(--teal-line);background:var(--card);border-radius:20px;display:flex;overflow:hidden;cursor:pointer}
+  .lang span{padding:5px 13px;font-size:12px;font-weight:700;color:var(--mute)}
+  .lang span.on{background:var(--teal);color:#fff}
+  .avatar{width:36px;height:36px;border-radius:50%;background:var(--gold-soft);border:1.5px solid var(--gold);color:var(--gold-dk);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
+  .org{font-size:12px;color:var(--mute);line-height:1.3;text-align:right}
+  .org b{display:block;color:var(--ink);font-size:12.5px}
+
+  .wrap{max-width:1220px;margin:0 auto;padding:26px 24px 60px}
+  .screen{display:none}
+  .screen.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .crumb{font-size:12px;color:var(--mute);margin-bottom:14px}
+  .crumb b{color:var(--teal)}
+  h1{font-size:22px;font-weight:700;color:var(--teal-dk);margin-bottom:4px}
+  .sub{color:var(--mute);font-size:13px;margin-bottom:22px}
+
+  /* ===== Screen 1 ===== */
+  .mktgrid{display:grid;grid-template-columns:230px 1fr;gap:16px;align-items:start}
+  .side{background:var(--card);border:1px solid var(--teal-line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);position:sticky;top:80px}
+  .side h4{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);margin-bottom:10px}
+  .cat{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+  .cat:hover{background:var(--teal-soft)}
+  .cat.on{background:var(--teal);color:#fff}
+  .cat .n{font-size:11px;font-weight:700;color:var(--mute);background:var(--teal-soft);border-radius:9px;padding:1px 8px}
+  .cat.on .n{background:rgba(255,255,255,.2);color:#fff}
+  .subcats{margin:2px 0 6px 12px;border-inline-start:2px solid var(--teal-line);padding-inline-start:8px}
+  .subcat{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--mute);padding:5px 8px;border-radius:6px;cursor:pointer}
+  .subcat:hover{background:var(--teal-soft);color:var(--teal-dk)}
+  .subcat.on{color:var(--gold-dk);font-weight:700}
+  .side .div{height:1px;background:var(--teal-line);margin:12px 0}
+  .facet label{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink);padding:5px 2px;cursor:pointer}
+  .facet input{accent-color:var(--teal)}
+
+  .searchrow{display:flex;gap:12px;margin-bottom:16px}
+  .searchbox{flex:1;display:flex;align-items:center;background:var(--card);border:1.5px solid var(--teal-line);border-radius:var(--radius);padding:0 16px;height:48px;box-shadow:var(--shadow)}
+  .searchbox input{border:none;outline:none;flex:1;font-size:15px;padding:0 12px;color:var(--ink);background:transparent}
+  .btn{background:var(--teal);color:#fff;border:none;border-radius:var(--radius);padding:0 22px;height:48px;font-size:14px;font-weight:600;cursor:pointer}
+  .btn:hover{background:var(--teal-md)}
+  .filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+  .chip{background:var(--card);border:1px solid var(--teal-line);border-radius:16px;padding:5px 13px;font-size:12px;color:var(--mute);font-weight:600}
+  .chip.on{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
+  .sortsel{margin-inline-start:auto;font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+  .sortsel select{border:1px solid var(--teal-line);border-radius:8px;padding:5px 9px;font-size:12px;color:var(--teal-dk);font-weight:600;background:var(--card)}
+  .resultmeta{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+  .resultmeta .count{font-size:13px;color:var(--mute)}
+  .resultmeta .count b{color:var(--ink)}
+  .spread{background:var(--gold-soft);border:1px solid var(--gold);border-radius:10px;padding:7px 14px;font-size:12.5px;font-weight:700;color:var(--gold-dk)}
+
+  .suppliers{display:flex;flex-direction:column;gap:10px}
+  .sup{background:var(--card);border:1px solid var(--teal-line);border-radius:var(--radius);padding:16px 20px;display:grid;grid-template-columns:2fr 1fr .9fr .9fr auto;gap:14px;align-items:center;box-shadow:var(--shadow);position:relative}
+  .sup.best{border:2px solid var(--gold);background:linear-gradient(0deg,var(--gold-soft) 0%,#fff 55%)}
+  .bestbadge{position:absolute;top:-10px;inset-inline-start:18px;background:var(--gold);color:var(--teal-dk);font-size:10.5px;font-weight:800;letter-spacing:1px;padding:3px 11px;border-radius:12px}
+  .sup .name{font-weight:700;font-size:14.5px;color:var(--teal-dk)}
+  .sup .name small{display:block;font-weight:500;color:var(--mute);font-size:11.5px;margin-top:2px}
+  .badges{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
+  .verified{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--green);font-weight:700;background:var(--green-soft);border-radius:10px;padding:2px 8px}
+  .rating{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;color:var(--gold-dk);font-weight:700;background:var(--gold-soft);border-radius:10px;padding:2px 8px}
+  .kv{font-size:11px;color:var(--mute)}
+  .kv b{display:block;font-size:13.5px;color:var(--ink);font-weight:600;margin-top:2px}
+  .price{font-size:20px;font-weight:800;color:var(--teal-dk)}
+  .price small{font-size:11px;font-weight:600;color:var(--mute)}
+  .price.gold{color:var(--gold-dk)}
+  .trend{font-size:10.5px;font-weight:700;margin-top:2px}
+  .addbtn{background:var(--teal-soft);color:var(--teal);border:1.5px solid var(--teal);border-radius:9px;padding:9px 16px;font-weight:700;font-size:12.5px;cursor:pointer;white-space:nowrap}
+  .addbtn:hover{background:var(--teal);color:#fff}
+  .addbtn.goldb{background:var(--gold);border-color:var(--gold);color:var(--teal-dk)}
+  .addbtn.goldb:hover{background:var(--gold-dk);border-color:var(--gold-dk);color:#fff}
+  .insight{margin-top:16px;background:var(--teal-soft);border:1px solid var(--teal-line);border-radius:var(--radius);padding:14px 18px;font-size:13px;color:var(--teal-dk);display:flex;gap:10px;align-items:center}
+  .insight b{color:var(--gold-dk)}
+  .freq{margin-top:14px;background:var(--card);border:1px solid var(--teal-line);border-radius:var(--radius);padding:14px 18px;box-shadow:var(--shadow)}
+  .freq h4{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);margin-bottom:10px}
+  .freqrow{display:flex;gap:8px;flex-wrap:wrap}
+  .fitem{border:1px solid var(--teal-line);border-radius:9px;padding:8px 12px;font-size:12px;color:var(--ink);background:var(--bg);cursor:pointer}
+  .fitem:hover{border-color:var(--gold);background:var(--gold-soft)}
+  .fitem b{color:var(--teal-dk)}
+  .fitem small{color:var(--mute)}
+
+  /* ===== Screen 2 ===== */
+  .statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--teal-line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+  .stat .lab{font-size:11.5px;color:var(--mute);font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+  .stat .val{font-size:24px;font-weight:800;color:var(--teal-dk);margin-top:6px}
+  .stat .delta{font-size:11.5px;font-weight:700;margin-top:4px}
+  .up{color:var(--green)} .down{color:var(--red)}
+  .dashgrid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-bottom:14px}
+  .panel{background:var(--card);border:1px solid var(--teal-line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
+  .panel h3{font-size:13px;font-weight:700;color:var(--teal-dk);letter-spacing:.4px;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+  .panel h3 .more{font-size:11px;color:var(--gold-dk);font-weight:700;cursor:pointer;text-transform:none;letter-spacing:0}
+  .bars{display:flex;flex-direction:column;gap:11px}
+  .barrow{display:grid;grid-template-columns:120px 1fr 70px;align-items:center;gap:10px;font-size:12.5px}
+  .barrow .bl{color:var(--mute);font-weight:600}
+  .bartrack{background:var(--teal-soft);border-radius:6px;height:14px;overflow:hidden}
+  .barfill{height:100%;border-radius:6px;background:var(--teal)}
+  .barfill.g{background:var(--gold)}
+  .barrow .bv{text-align:right;font-weight:700;color:var(--ink)}
+  .donutwrap{display:flex;align-items:center;gap:20px}
+  .donut{width:140px;height:140px;border-radius:50%;background:conic-gradient(var(--teal) 0 38%,var(--gold) 38% 62%,var(--teal-md) 62% 80%,#A8C6C3 80% 92%,#DCC9A0 92% 100%);position:relative;flex-shrink:0}
+  .donut::after{content:"";position:absolute;inset:32px;border-radius:50%;background:var(--card)}
+  .donut .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1}
+  .donut .center b{font-size:16px;color:var(--teal-dk)}
+  .donut .center span{font-size:10px;color:var(--mute)}
+  .legend{display:flex;flex-direction:column;gap:7px;font-size:12.5px}
+  .legend div{display:flex;align-items:center;gap:8px;color:var(--mute)}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .legend b{color:var(--ink);margin-inline-start:auto;padding-inline-start:14px}
+
+  .trendbars{display:flex;align-items:flex-end;gap:10px;height:120px;padding:4px 2px 0}
+  .tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+  .tb .col{width:100%;max-width:44px;border-radius:6px 6px 0 0;background:var(--teal);position:relative}
+  .tb.cur .col{background:var(--gold)}
+  .tb .col span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;color:var(--teal-dk);white-space:nowrap}
+  .tb small{font-size:10.5px;color:var(--mute);font-weight:600}
+  .trendnote{font-size:11.5px;color:var(--mute);margin-top:10px}
+  .trendnote b{color:var(--green)}
+
+  .apq{display:flex;flex-direction:column;gap:10px}
+  .po{display:grid;grid-template-columns:auto 1.6fr 1fr 1fr auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--teal-line);border-radius:var(--radius);padding:13px 18px;box-shadow:var(--shadow)}
+  .po .tag{font-size:10.5px;font-weight:800;letter-spacing:.6px;background:var(--gold-soft);color:var(--gold-dk);border:1px solid var(--gold);padding:3px 9px;border-radius:10px;white-space:nowrap}
+  .po .what{font-weight:700;font-size:13.5px;color:var(--teal-dk)}
+  .po .what small{display:block;font-weight:500;color:var(--mute);font-size:11.5px;margin-top:2px}
+  .po .amt{font-weight:800;font-size:15px;color:var(--ink)}
+  .po .amt small{display:block;font-weight:600;font-size:10.5px;color:var(--mute)}
+  .actions{display:flex;gap:8px}
+  .ok{background:var(--green);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-weight:700;font-size:12.5px;cursor:pointer}
+  .ok:hover{filter:brightness(1.08)}
+  .no{background:transparent;color:var(--mute);border:1.5px solid var(--teal-line);border-radius:8px;padding:8px 13px;font-weight:700;font-size:12.5px;cursor:pointer}
+  .approvedmark{color:var(--green);font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px}
+  .twocol{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-top:14px}
+  .dlv{display:flex;flex-direction:column;gap:9px}
+  .dl{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--teal-soft);border-radius:10px;background:var(--bg)}
+  .dl .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+  .dl .dmeta{flex:1;font-size:12.5px;font-weight:600;color:var(--ink)}
+  .dl .dmeta small{display:block;font-weight:500;color:var(--mute);font-size:11px}
+  .eta{font-size:11px;font-weight:800;padding:3px 10px;border-radius:10px;white-space:nowrap}
+  .eta.today{background:var(--green-soft);color:var(--green)}
+  .eta.tmrw{background:var(--gold-soft);color:var(--gold-dk)}
+  .eta.late{background:var(--red-soft);color:var(--red)}
+
+  /* ===== Screen 3 ===== */
+  .erpgrid{display:grid;grid-template-columns:.9fr 1.1fr;gap:14px}
+  .conn{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--teal-line);border-radius:var(--radius);margin-bottom:10px;background:var(--bg)}
+  .conn .cico{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#fff;flex-shrink:0}
+  .conn .meta{flex:1}
+  .conn .meta b{font-size:13.5px;color:var(--ink)}
+  .conn .meta small{display:block;color:var(--mute);font-size:11.5px;margin-top:2px}
+  .pill{font-size:10.5px;font-weight:800;letter-spacing:.5px;padding:4px 11px;border-radius:12px}
+  .pill.live{background:var(--green-soft);color:var(--green)}
+  .pill.off{background:var(--teal-soft);color:var(--mute);cursor:pointer}
+  .pulse{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin-inline-end:5px;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(30,123,79,.4)}70%{box-shadow:0 0 0 7px rgba(30,123,79,0)}100%{box-shadow:0 0 0 0 rgba(30,123,79,0)}}
+  .flow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 18px}
+  .fnode{flex:1;text-align:center;background:var(--bg);border:1.5px solid var(--teal-line);border-radius:10px;padding:13px 8px}
+  .fnode b{display:block;font-size:12.5px;color:var(--teal-dk)}
+  .fnode small{font-size:10.5px;color:var(--mute)}
+  .fnode.hot{border-color:var(--gold);background:var(--gold-soft)}
+  .farrow{color:var(--gold-dk);font-size:18px;font-weight:800;flex-shrink:0}
+  .synctable{width:100%;border-collapse:collapse;font-size:12.5px}
+  .synctable th{text-align:start;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);padding:8px 10px;border-bottom:1.5px solid var(--teal-line)}
+  .synctable td{padding:9px 10px;border-bottom:1px solid var(--teal-soft);color:var(--ink)}
+  .synctable td.mono{font-weight:700;color:var(--teal-dk)}
+  .st{font-size:10.5px;font-weight:800;padding:3px 10px;border-radius:10px;white-space:nowrap}
+  .st.done{background:var(--green-soft);color:var(--green)}
+  .st.run{background:var(--gold-soft);color:var(--gold-dk)}
+  .st.wait{background:var(--teal-soft);color:var(--mute)}
+  .st.err{background:var(--red-soft);color:var(--red)}
+  .audit{margin-top:14px;background:var(--teal-soft);border:1px solid var(--teal-line);border-radius:var(--radius);padding:13px 16px;font-size:12.5px;color:var(--teal-dk)}
+  .audit b{color:var(--gold-dk)}
+  .maprow{display:grid;grid-template-columns:1.2fr auto 1fr auto;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--teal-soft);font-size:12.5px}
+  .maprow:last-child{border-bottom:none}
+  .maptag{background:var(--teal-soft);color:var(--teal-dk);font-weight:700;border-radius:8px;padding:5px 10px;font-size:11.5px}
+  .maparrow{color:var(--gold-dk);font-weight:800}
+  .mapgl{font-weight:700;color:var(--ink)}
+  .mapgl small{display:block;font-weight:500;color:var(--mute);font-size:10.5px}
+  .mapauto{font-size:10px;font-weight:800;color:var(--green);background:var(--green-soft);border-radius:9px;padding:2px 8px}
+  .togglerow{display:flex;align-items:center;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--teal-soft);font-size:12.5px}
+  .togglerow:last-child{border-bottom:none}
+  .togglerow .tl{color:var(--ink);font-weight:600}
+  .togglerow .tl small{display:block;color:var(--mute);font-weight:500;font-size:11px}
+  .switch{width:38px;height:21px;border-radius:12px;background:var(--teal);position:relative;cursor:pointer;flex-shrink:0}
+  .switch::after{content:"";position:absolute;width:15px;height:15px;border-radius:50%;background:#fff;top:3px;inset-inline-end:3px}
+  .switch.offsw{background:var(--teal-line)}
+  .switch.offsw::after{inset-inline-end:auto;inset-inline-start:3px}
+  .minitrend{display:flex;align-items:flex-end;gap:5px;height:64px;margin-top:6px}
+  .mt{flex:1;background:var(--teal);border-radius:4px 4px 0 0;position:relative}
+  .mt.g{background:var(--gold)}
+  .mtlabels{display:flex;gap:5px;margin-top:5px}
+  .mtlabels small{flex:1;text-align:center;font-size:9.5px;color:var(--mute);font-weight:600}
+  .syncstats{display:flex;gap:16px;margin-top:10px;font-size:11.5px;color:var(--mute)}
+  .syncstats b{color:var(--teal-dk)}
+
+  .demofoot{text-align:center;color:var(--mute);font-size:11px;margin-top:34px}
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--teal-dk);color:#fff;padding:12px 22px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(9,54,58,.3);opacity:0;transition:.3s;z-index:99}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .toast b{color:var(--gold)}
+
+
+  /* ===== Arabic language layer ===== */
+  html[dir="rtl"] body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;letter-spacing:0}
+  html[dir="rtl"] .searchbox input{text-align:right;direction:rtl}
+  html[dir="rtl"] .org{text-align:left}
+  html[dir="rtl"] .panel h3,
+  html[dir="rtl"] .side h4,
+  html[dir="rtl"] .stat .lab{text-transform:none;letter-spacing:0}
+  html[dir="rtl"] .sortsel{margin-inline-start:auto}
+  html[dir="rtl"] .trendbars,
+  html[dir="rtl"] .minitrend{direction:ltr}
+  html[dir="rtl"] .sup,
+  html[dir="rtl"] .po,
+  html[dir="rtl"] .maprow{text-align:right}
+
+  @media(max-width:980px){
+    .mktgrid{grid-template-columns:1fr}
+    .side{position:static}
+    .statgrid{grid-template-columns:repeat(2,1fr)}
+    .dashgrid,.erpgrid,.twocol{grid-template-columns:1fr}
+    .sup{grid-template-columns:1.5fr 1fr auto;row-gap:8px}
+    .sup .kv:nth-of-type(2){display:none}
+    .po{grid-template-columns:auto 1fr auto;row-gap:6px}
+    .nav button{padding:8px 10px;font-size:12px}
+    .org{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="mark"></div>
+    <div>Mushtara<small>PROCUREMENT OS</small></div>
+  </div>
+  <nav class="nav">
+    <button id="nav1" class="active" onclick="go(1)">Marketplace</button>
+    <button id="nav2" onclick="go(2)">Dashboard</button>
+    <button id="nav3" onclick="go(3)">Integrations</button>
+  </nav>
+  <div class="top-right">
+    <div class="lang" onclick="toggleLang()" title="Language"><span id="len" class="on">EN</span><span id="lar">عربي</span></div>
+    <div class="org"><b>Al Manara Facilities Mgmt</b>42 sites · Dubai, UAE</div>
+    <div class="avatar">AM</div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ SCREEN 1: MARKETPLACE ============ -->
+  <section class="screen active" id="s1">
+    <div class="crumb">Marketplace › PPE & Safety › <b>Hand Protection</b></div>
+    <h1>Find the right part. See every price.</h1>
+    <div class="sub">Search across 40+ verified GCC suppliers in one place.</div>
+
+    <div class="mktgrid">
+      <aside class="side">
+        <h4>Categories</h4>
+        <div class="cat"><span>Electrical & MEP</span><span class="n">31,240</span></div>
+        <div class="cat on"><span>PPE & Safety</span><span class="n">18,860</span></div>
+        <div class="subcats">
+          <div class="subcat on"><span>Hand protection</span><span>2,410</span></div>
+          <div class="subcat"><span>Eye & face</span><span>1,180</span></div>
+          <div class="subcat"><span>Respiratory</span><span>960</span></div>
+          <div class="subcat"><span>Fall protection</span><span>640</span></div>
+          <div class="subcat"><span>Hi-vis workwear</span><span>1,730</span></div>
+        </div>
+        <div class="cat"><span>Plumbing & Fittings</span><span class="n">22,410</span></div>
+        <div class="cat"><span>Fasteners</span><span class="n">44,800</span></div>
+        <div class="cat"><span>Hand & Power Tools</span><span class="n">12,270</span></div>
+        <div class="cat"><span>Janitorial</span><span class="n">8,340</span></div>
+        <div class="cat"><span>Lubricants & Chemicals</span><span class="n">5,610</span></div>
+        <div class="div"></div>
+        <h4>Certification</h4>
+        <div class="facet">
+          <label><input type="checkbox" checked> EN 374 (chemical)</label>
+          <label><input type="checkbox"> EN 388 (mechanical)</label>
+          <label><input type="checkbox"> FDA food-contact</label>
+        </div>
+        <div class="div"></div>
+        <h4>Supplier status</h4>
+        <div class="facet">
+          <label><input type="checkbox" checked> Mushtara Verified</label>
+          <label><input type="checkbox"> Contract pricing</label>
+        </div>
+      </aside>
+
+      <div>
+        <div class="searchrow">
+          <div class="searchbox">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5E7375" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input value="nitrile gloves — powder free, box of 100" readonly>
+          </div>
+          <button class="btn">Search</button>
+        </div>
+
+        <div class="filters">
+          <span class="chip on">Size: L</span><span class="chip on">In stock</span><span class="chip">Brand: any</span><span class="chip">Delivery: next-day</span>
+          <div class="sortsel">Sort <select><option>Lowest price</option><option>Fastest delivery</option><option>Highest rating</option><option>Most ordered</option></select></div>
+        </div>
+
+        <div class="resultmeta">
+          <div class="count"><b>5 suppliers</b> matched · identical SKU · NitraGuard PF-100 (L)</div>
+          <div class="spread">Price spread on this SKU: 32% — you were paying AED 39</div>
+        </div>
+
+        <div class="suppliers">
+          <div class="sup best">
+            <div class="bestbadge">BEST PRICE</div>
+            <div class="name">Gulf Safety Trading LLC<small>Sharjah Industrial Area 6</small>
+              <div class="badges"><span class="verified">✓ Verified</span><span class="rating">★ 4.8 · 312 orders</span></div>
+            </div>
+            <div class="kv">Stock<b>1,240 boxes</b></div>
+            <div class="kv">Delivery<b>Next day</b></div>
+            <div><div class="price gold">AED 28<small> /box</small></div><div class="trend down">▼ 4% this quarter</div></div>
+            <button class="addbtn goldb" onclick="toast('Added to PO draft — <b>AED 28.00</b> · Gulf Safety Trading')">Add to PO</button>
+          </div>
+          <div class="sup">
+            <div class="name">Emirates Industrial Supplies<small>Dubai Investment Park 2</small>
+              <div class="badges"><span class="verified">✓ Verified</span><span class="rating">★ 4.6 · 201 orders</span></div>
+            </div>
+            <div class="kv">Stock<b>860 boxes</b></div>
+            <div class="kv">Delivery<b>Next day</b></div>
+            <div><div class="price">AED 31<small> /box</small></div><div class="trend" style="color:var(--mute)">— stable</div></div>
+            <button class="addbtn" onclick="toast('Added to PO draft — <b>AED 31.00</b> · Emirates Industrial')">Add to PO</button>
+          </div>
+          <div class="sup">
+            <div class="name">Al Noor Hardware & Tools<small>Deira, Dubai</small>
+              <div class="badges"><span class="rating">★ 4.1 · 88 orders</span></div>
+            </div>
+            <div class="kv">Stock<b>420 boxes</b></div>
+            <div class="kv">Delivery<b>2 days</b></div>
+            <div><div class="price">AED 34<small> /box</small></div><div class="trend up">▲ 2% this quarter</div></div>
+            <button class="addbtn" onclick="toast('Added to PO draft — <b>AED 34.00</b> · Al Noor Hardware')">Add to PO</button>
+          </div>
+          <div class="sup">
+            <div class="name">Falcon MRO Distribution<small>Jebel Ali Free Zone</small>
+              <div class="badges"><span class="verified">✓ Verified</span><span class="rating">★ 4.7 · 540 orders</span></div>
+            </div>
+            <div class="kv">Stock<b>2,100 boxes</b></div>
+            <div class="kv">Delivery<b>2 days</b></div>
+            <div><div class="price">AED 37<small> /box</small></div><div class="trend" style="color:var(--mute)">— stable</div></div>
+            <button class="addbtn" onclick="toast('Added to PO draft — <b>AED 37.00</b> · Falcon MRO')">Add to PO</button>
+          </div>
+          <div class="sup">
+            <div class="name">Petra General Trading<small>Al Quoz, Dubai</small>
+              <div class="badges"><span class="rating">★ 3.9 · 45 orders</span></div>
+            </div>
+            <div class="kv">Stock<b>300 boxes</b></div>
+            <div class="kv">Delivery<b>3 days</b></div>
+            <div><div class="price">AED 41<small> /box</small></div><div class="trend up">▲ 6% this quarter</div></div>
+            <button class="addbtn" onclick="toast('Added to PO draft — <b>AED 41.00</b> · Petra General')">Add to PO</button>
+          </div>
+        </div>
+
+        <div class="insight">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B8934A" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+          <div>Your last 6 orders of this SKU averaged <b>AED 39/box</b> across 3 suppliers. Switching to best price saves <b>AED 13,640/year</b> on this item alone.</div>
+        </div>
+
+        <div class="freq">
+          <h4>Frequently reordered by your sites</h4>
+          <div class="freqrow">
+            <div class="fitem" onclick="toast('Reorder started — <b>WD-40 400ml ×48</b>')"><b>WD-40 400ml</b> · <small>every 3 wks</small></div>
+            <div class="fitem" onclick="toast('Reorder started — <b>Cable ties 300mm ×20 bags</b>')"><b>Cable ties 300mm</b> · <small>every 2 wks</small></div>
+            <div class="fitem" onclick="toast('Reorder started — <b>MERV-8 filters ×36</b>')"><b>HVAC filters MERV-8</b> · <small>monthly</small></div>
+            <div class="fitem" onclick="toast('Reorder started — <b>Safety goggles ×60</b>')"><b>Safety goggles</b> · <small>monthly</small></div>
+            <div class="fitem" onclick="toast('Reorder started — <b>Degreaser 5L ×24</b>')"><b>Degreaser 5L</b> · <small>every 6 wks</small></div>
+          </div>
+        </div>
+
+        <div class="demofoot">Mushtara demo · screen 1 of 3 · marketplace with transparent pricing</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 2: DASHBOARD ============ -->
+  <section class="screen" id="s2">
+    <div class="crumb">Dashboard › <b>Procurement Overview</b></div>
+    <h1>Every dirham. Every site. Real time.</h1>
+    <div class="sub">Company-wide MRO spend across all 42 sites — June 2026.</div>
+
+    <div class="statgrid">
+      <div class="stat"><div class="lab">MRO spend · MTD</div><div class="val">AED 412,780</div><div class="delta down">▼ 9.2% vs May</div></div>
+      <div class="stat"><div class="lab">Open POs</div><div class="val">27</div><div class="delta up">3 awaiting approval</div></div>
+      <div class="stat"><div class="lab">Avg. savings vs old pricing</div><div class="val">18.4%</div><div class="delta up">▲ AED 93K YTD</div></div>
+      <div class="stat"><div class="lab">On-time delivery</div><div class="val">96.8%</div><div class="delta up">▲ 1.1 pts</div></div>
+    </div>
+
+    <div class="dashgrid">
+      <div class="panel">
+        <h3>Monthly spend trend <span class="more">Jan – Jun 2026</span></h3>
+        <div class="trendbars">
+          <div class="tb"><div class="col" style="height:78%"><span>512K</span></div><small>Jan</small></div>
+          <div class="tb"><div class="col" style="height:84%"><span>548K</span></div><small>Feb</small></div>
+          <div class="tb"><div class="col" style="height:72%"><span>471K</span></div><small>Mar</small></div>
+          <div class="tb"><div class="col" style="height:69%"><span>452K</span></div><small>Apr</small></div>
+          <div class="tb"><div class="col" style="height:66%"><span>455K</span></div><small>May</small></div>
+          <div class="tb cur"><div class="col" style="height:60%"><span>413K</span></div><small>Jun</small></div>
+        </div>
+        <div class="trendnote">Spend trending down <b>▼ 19% since Feb</b> while order volume grew 12% — unit-price savings compounding as more categories migrate to platform pricing.</div>
+      </div>
+      <div class="panel">
+        <h3>Spend by category</h3>
+        <div class="donutwrap">
+          <div class="donut"><div class="center"><b>412.8K</b><span>AED · MTD</span></div></div>
+          <div class="legend">
+            <div><i style="background:var(--teal)"></i>Electrical & MEP<b>38%</b></div>
+            <div><i style="background:var(--gold)"></i>PPE & Safety<b>24%</b></div>
+            <div><i style="background:var(--teal-md)"></i>Plumbing & fittings<b>18%</b></div>
+            <div><i style="background:#A8C6C3"></i>Janitorial<b>12%</b></div>
+            <div><i style="background:#DCC9A0"></i>Tools & other<b>8%</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dashgrid">
+      <div class="panel">
+        <h3>Spend by site — top 5 <span class="more">View all 42 →</span></h3>
+        <div class="bars">
+          <div class="barrow"><span class="bl">Marina Towers</span><div class="bartrack"><div class="barfill" style="width:88%"></div></div><span class="bv">AED 86K</span></div>
+          <div class="barrow"><span class="bl">JLT Cluster D</span><div class="bartrack"><div class="barfill" style="width:71%"></div></div><span class="bv">AED 69K</span></div>
+          <div class="barrow"><span class="bl">Business Bay 7</span><div class="bartrack"><div class="barfill g" style="width:58%"></div></div><span class="bv">AED 57K</span></div>
+          <div class="barrow"><span class="bl">DIP Warehouse</span><div class="bartrack"><div class="barfill" style="width:44%"></div></div><span class="bv">AED 43K</span></div>
+          <div class="barrow"><span class="bl">Al Barsha Mall</span><div class="bartrack"><div class="barfill" style="width:37%"></div></div><span class="bv">AED 36K</span></div>
+        </div>
+        <div class="trendnote" style="margin-top:12px">Business Bay 7 flagged <span style="color:var(--gold-dk);font-weight:700">amber</span>: PPE spend 31% above fleet average — review at next QBR.</div>
+      </div>
+      <div class="panel">
+        <h3>Pending deliveries <span class="more">12 in transit</span></h3>
+        <div class="dlv">
+          <div class="dl"><span class="dot" style="background:var(--green)"></span><div class="dmeta">Nitrile gloves ×250 boxes<small>Gulf Safety → 8 sites · PO-2611</small></div><span class="eta today">TODAY</span></div>
+          <div class="dl"><span class="dot" style="background:var(--green)"></span><div class="dmeta">Pump seals & gaskets kit<small>Falcon MRO → DIP Warehouse · PO-2609</small></div><span class="eta today">TODAY</span></div>
+          <div class="dl"><span class="dot" style="background:var(--gold)"></span><div class="dmeta">LED tubes T8 ×340<small>Emirates Ind. → Marina Towers · PO-2604</small></div><span class="eta tmrw">TOMORROW</span></div>
+          <div class="dl"><span class="dot" style="background:var(--gold)"></span><div class="dmeta">Janitorial monthly bundle<small>Al Noor → 14 sites · PO-2601</small></div><span class="eta tmrw">TOMORROW</span></div>
+          <div class="dl"><span class="dot" style="background:var(--red)"></span><div class="dmeta">Fire extinguisher refills ×22<small>Petra General → Al Barsha Mall · PO-2588</small></div><span class="eta late">1 DAY LATE</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h3>Approval queue — 3 pending</h3>
+      <div class="apq">
+        <div class="po" id="po1">
+          <span class="tag">PO-2618</span>
+          <div class="what">LED floodlights ×60 + drivers<small>Marina Towers · req. by K. Fernandes (Site Eng.)</small></div>
+          <div class="kv">Supplier<b>Falcon MRO</b></div>
+          <div class="amt">AED 14,900<small>within site budget</small></div>
+          <div class="actions" id="act1">
+            <button class="ok" onclick="approve(1)">Approve</button><button class="no">Hold</button>
+          </div>
+        </div>
+        <div class="po">
+          <span class="tag">PO-2619</span>
+          <div class="what">Nitrile gloves PF-100 ×250 boxes<small>All sites · auto-reorder rule #12</small></div>
+          <div class="kv">Supplier<b>Gulf Safety</b></div>
+          <div class="amt">AED 7,000<small>saves AED 2,750 vs old price</small></div>
+          <div class="actions"><button class="ok" onclick="toast('PO-2619 approved · routed to <b>Gulf Safety Trading</b>')">Approve</button><button class="no">Hold</button></div>
+        </div>
+        <div class="po">
+          <span class="tag">PO-2620</span>
+          <div class="what">HVAC filters MERV-13 ×180<small>JLT Cluster D · exceeds monthly cap by 6%</small></div>
+          <div class="kv">Supplier<b>Emirates Ind.</b></div>
+          <div class="amt">AED 21,300<small>needs CFO tier approval</small></div>
+          <div class="actions"><button class="ok" onclick="toast('PO-2620 escalated to <b>CFO approval tier</b>')">Escalate</button><button class="no">Hold</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demofoot">Mushtara demo · screen 2 of 3 · the control layer no GCC platform offers</div>
+  </section>
+
+  <!-- ============ SCREEN 3: ERP ============ -->
+  <section class="screen" id="s3">
+    <div class="crumb">Settings › <b>Integrations</b></div>
+    <h1>Plugs into the systems you already run.</h1>
+    <div class="sub">Purchase orders, invoices, and GRNs sync automatically — audit-ready by default.</div>
+
+    <div class="erpgrid">
+      <div>
+        <div class="panel">
+          <h3>Connected systems</h3>
+          <div class="conn">
+            <div class="cico" style="background:#0A6ED1">SAP</div>
+            <div class="meta"><b>SAP Business One</b><small>PO · Invoice · Goods Receipt · Vendor master</small></div>
+            <span class="pill live"><span class="pulse"></span>CONNECTED</span>
+          </div>
+          <div class="conn">
+            <div class="cico" style="background:#C74634">ORC</div>
+            <div class="meta"><b>Oracle NetSuite</b><small>Available connector</small></div>
+            <span class="pill off" onclick="toast('NetSuite connector — <b>available on Enterprise tier</b>')">CONNECT</span>
+          </div>
+          <div class="conn">
+            <div class="cico" style="background:#107C41">DYN</div>
+            <div class="meta"><b>Microsoft Dynamics 365</b><small>Available connector</small></div>
+            <span class="pill off" onclick="toast('Dynamics connector — <b>available on Enterprise tier</b>')">CONNECT</span>
+          </div>
+          <div class="audit">Every synced document carries a full trail — requester, approver, timestamp, supplier invoice — <b>ready for your corporate tax auditor</b>.</div>
+        </div>
+
+        <div class="panel" style="margin-top:14px">
+          <h3>Sync activity — last 7 days</h3>
+          <div class="minitrend">
+            <div class="mt" style="height:52%"></div>
+            <div class="mt" style="height:68%"></div>
+            <div class="mt" style="height:44%"></div>
+            <div class="mt" style="height:75%"></div>
+            <div class="mt" style="height:81%"></div>
+            <div class="mt" style="height:30%"></div>
+            <div class="mt g" style="height:63%"></div>
+          </div>
+          <div class="mtlabels"><small>Thu</small><small>Fri</small><small>Sat</small><small>Sun</small><small>Mon</small><small>Tue</small><small>Today</small></div>
+          <div class="syncstats"><span>Documents synced: <b>1,148 this week</b></span><span>Success rate: <b>99.6%</b></span><span>Avg latency: <b>3.2s</b></span></div>
+        </div>
+
+        <div class="panel" style="margin-top:14px">
+          <h3>Sync settings</h3>
+          <div class="togglerow"><div class="tl">Auto-sync approved POs<small>Push to SAP the moment approval completes</small></div><div class="switch"></div></div>
+          <div class="togglerow"><div class="tl">3-way match enforcement<small>Block payment until PO = GRN = Invoice</small></div><div class="switch"></div></div>
+          <div class="togglerow"><div class="tl">Sync supplier master data<small>Keep vendor records aligned both ways</small></div><div class="switch"></div></div>
+          <div class="togglerow"><div class="tl">Sandbox mode<small>Test mappings without writing to production</small></div><div class="switch offsw"></div></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h3>Live sync — PO-2618</h3>
+          <div class="flow">
+            <div class="fnode hot"><b>Mushtara</b><small>PO approved</small></div>
+            <span class="farrow">→</span>
+            <div class="fnode"><b>SAP B1</b><small>PO created #45001982</small></div>
+            <span class="farrow">→</span>
+            <div class="fnode"><b>Finance</b><small>3-way match queued</small></div>
+          </div>
+          <table class="synctable">
+            <tr><th>Document</th><th>SAP Ref</th><th>Time</th><th>Status</th></tr>
+            <tr><td>PO-2618 · LED floodlights</td><td class="mono">#45001982</td><td>14:32:08</td><td><span class="st run">SYNCING</span></td></tr>
+            <tr><td>PO-2617 · Pump seals</td><td class="mono">#45001981</td><td>13:58:41</td><td><span class="st done">SYNCED</span></td></tr>
+            <tr><td>INV-8842 · Gulf Safety</td><td class="mono">#19004410</td><td>13:12:05</td><td><span class="st done">MATCHED</span></td></tr>
+            <tr><td>GRN-3307 · Falcon MRO</td><td class="mono">#52008823</td><td>11:47:22</td><td><span class="st done">SYNCED</span></td></tr>
+            <tr><td>PO-2616 · Cable trays</td><td class="mono">#45001979</td><td>10:03:56</td><td><span class="st done">SYNCED</span></td></tr>
+          </table>
+        </div>
+
+        <div class="panel" style="margin-top:14px">
+          <h3>Pending sync queue — 4 documents</h3>
+          <table class="synctable">
+            <tr><th>Document</th><th>Waiting on</th><th>Status</th></tr>
+            <tr><td>PO-2619 · Nitrile gloves ×250</td><td>Approval (L. Haddad)</td><td><span class="st wait">QUEUED</span></td></tr>
+            <tr><td>PO-2620 · HVAC filters ×180</td><td>CFO-tier approval</td><td><span class="st wait">QUEUED</span></td></tr>
+            <tr><td>INV-8843 · Emirates Ind.</td><td>GRN confirmation</td><td><span class="st wait">QUEUED</span></td></tr>
+            <tr><td>INV-8839 · Petra General</td><td>Price mismatch AED 84 — review</td><td><span class="st err">EXCEPTION</span></td></tr>
+          </table>
+        </div>
+
+        <div class="panel" style="margin-top:14px">
+          <h3>Category → GL account mapping</h3>
+          <div class="maprow"><span class="maptag">PPE & Safety</span><span class="maparrow">→</span><div class="mapgl">GL 5210<small>Safety consumables</small></div><span class="mapauto">AUTO</span></div>
+          <div class="maprow"><span class="maptag">Electrical & MEP</span><span class="maparrow">→</span><div class="mapgl">GL 5230<small>Building maintenance</small></div><span class="mapauto">AUTO</span></div>
+          <div class="maprow"><span class="maptag">Janitorial</span><span class="maparrow">→</span><div class="mapgl">GL 5250<small>Cleaning & housekeeping</small></div><span class="mapauto">AUTO</span></div>
+          <div class="maprow"><span class="maptag">Tools & equipment</span><span class="maparrow">→</span><div class="mapgl">GL 1420<small>Small assets (capitalized)</small></div><span class="mapauto">AUTO</span></div>
+          <div class="trendnote" style="margin-top:10px">Cost centers assigned per site automatically — Marina Towers → CC-1104, JLT Cluster D → CC-1108. Every line lands in the right ledger without manual coding.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demofoot">Mushtara demo · screen 3 of 3 · ERP integration — the Month 12–18 roadmap, made tangible</div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const AR_TEXT = {
+  "Mushtara — Procurement Operating System": "مُشترى — نظام تشغيل المشتريات",
+  "PROCUREMENT OS": "نظام المشتريات",
+  "Marketplace": "السوق",
+  "Dashboard": "لوحة التحكم",
+  "Integrations": "التكاملات",
+  "Al Manara Facilities Mgmt": "المنارة لإدارة المرافق",
+  "42 sites · Dubai, UAE": "42 موقعاً · دبي، الإمارات",
+  "Marketplace › PPE & Safety ›": "السوق › معدات الوقاية والسلامة ›",
+  "Hand Protection": "حماية اليدين",
+  "Find the right part. See every price.": "اعثر على القطعة المناسبة. شاهد كل الأسعار.",
+  "Search across 40+ verified GCC suppliers in one place.": "ابحث بين أكثر من 40 مورداً موثقاً في الخليج من مكان واحد.",
+  "Categories": "الفئات",
+  "Electrical & MEP": "الكهرباء والميكانيكا والسباكة",
+  "PPE & Safety": "معدات الوقاية والسلامة",
+  "Hand protection": "حماية اليدين",
+  "Eye & face": "حماية العين والوجه",
+  "Respiratory": "حماية الجهاز التنفسي",
+  "Fall protection": "الحماية من السقوط",
+  "Hi-vis workwear": "ملابس عمل عالية الوضوح",
+  "Plumbing & Fittings": "السباكة والوصلات",
+  "Fasteners": "المثبتات",
+  "Hand & Power Tools": "الأدوات اليدوية والكهربائية",
+  "Janitorial": "مستلزمات النظافة",
+  "Lubricants & Chemicals": "الزيوت والمواد الكيميائية",
+  "Certification": "الشهادات",
+  "EN 374 (chemical)": "EN 374 (كيميائي)",
+  "EN 388 (mechanical)": "EN 388 (ميكانيكي)",
+  "FDA food-contact": "مطابق لـ FDA للتلامس الغذائي",
+  "Supplier status": "حالة المورد",
+  "Mushtara Verified": "موثق من مُشترى",
+  "Contract pricing": "تسعير تعاقدي",
+  "Search": "بحث",
+  "nitrile gloves — powder free, box of 100": "قفازات نيتريل — بدون بودرة، علبة 100",
+  "Size: L": "المقاس: L",
+  "In stock": "متوفر في المخزون",
+  "Brand: any": "العلامة: أي علامة",
+  "Delivery: next-day": "التسليم: اليوم التالي",
+  "Sort": "ترتيب",
+  "Lowest price": "الأقل سعراً",
+  "Fastest delivery": "الأسرع تسليماً",
+  "Highest rating": "الأعلى تقييماً",
+  "Most ordered": "الأكثر طلباً",
+  "5 suppliers": "5 موردين",
+  "matched · identical SKU · NitraGuard PF-100 (L)": "مطابقون · نفس رمز المنتج · NitraGuard PF-100 (L)",
+  "Price spread on this SKU: 32% — you were paying AED 39": "فرق السعر لهذا المنتج: 32% — كنت تدفع 39 د.إ",
+  "BEST PRICE": "أفضل سعر",
+  "Gulf Safety Trading LLC": "جلف سيفتي للتجارة ذ.م.م",
+  "Sharjah Industrial Area 6": "الشارقة، المنطقة الصناعية 6",
+  "✓ Verified": "✓ موثق",
+  "★ 4.8 · 312 orders": "★ 4.8 · 312 طلباً",
+  "Stock": "المخزون",
+  "1,240 boxes": "1,240 علبة",
+  "Delivery": "التسليم",
+  "Next day": "اليوم التالي",
+  "AED 28": "28 د.إ",
+  "/box": "/علبة",
+  "▼ 4% this quarter": "▼ 4% هذا الربع",
+  "Add to PO": "إضافة إلى أمر الشراء",
+  "Emirates Industrial Supplies": "الإمارات للمستلزمات الصناعية",
+  "Dubai Investment Park 2": "مجمع دبي للاستثمار 2",
+  "★ 4.6 · 201 orders": "★ 4.6 · 201 طلباً",
+  "860 boxes": "860 علبة",
+  "AED 31": "31 د.إ",
+  "— stable": "— مستقر",
+  "Al Noor Hardware & Tools": "النور للعدد والأدوات",
+  "Deira, Dubai": "ديرة، دبي",
+  "★ 4.1 · 88 orders": "★ 4.1 · 88 طلباً",
+  "420 boxes": "420 علبة",
+  "2 days": "يومان",
+  "AED 34": "34 د.إ",
+  "▲ 2% this quarter": "▲ 2% هذا الربع",
+  "Falcon MRO Distribution": "فالكون لتوزيع MRO",
+  "Jebel Ali Free Zone": "المنطقة الحرة بجبل علي",
+  "★ 4.7 · 540 orders": "★ 4.7 · 540 طلباً",
+  "2,100 boxes": "2,100 علبة",
+  "AED 37": "37 د.إ",
+  "Petra General Trading": "بترا للتجارة العامة",
+  "Al Quoz, Dubai": "القوز، دبي",
+  "★ 3.9 · 45 orders": "★ 3.9 · 45 طلباً",
+  "300 boxes": "300 علبة",
+  "3 days": "3 أيام",
+  "AED 41": "41 د.إ",
+  "▲ 6% this quarter": "▲ 6% هذا الربع",
+  "Your last 6 orders of this SKU averaged": "بلغ متوسط آخر 6 طلبات لهذا المنتج",
+  "AED 39/box": "39 د.إ/علبة",
+  "across 3 suppliers. Switching to best price saves": "لدى 3 موردين. التحول إلى أفضل سعر يوفر",
+  "AED 13,640/year": "13,640 د.إ سنوياً",
+  "on this item alone.": "على هذا الصنف فقط.",
+  "Frequently reordered by your sites": "الأصناف التي تطلبها مواقعك باستمرار",
+  "WD-40 400ml": "WD-40 400 مل",
+  "every 3 wks": "كل 3 أسابيع",
+  "Cable ties 300mm": "ربطات كابلات 300 مم",
+  "every 2 wks": "كل أسبوعين",
+  "HVAC filters MERV-8": "فلاتر تكييف MERV-8",
+  "monthly": "شهرياً",
+  "Safety goggles": "نظارات سلامة",
+  "Degreaser 5L": "مزيل شحوم 5 لتر",
+  "every 6 wks": "كل 6 أسابيع",
+  "Mushtara demo · screen 1 of 3 · marketplace with transparent pricing": "عرض مُشترى · الشاشة 1 من 3 · سوق بأسعار شفافة",
+  "Dashboard ›": "لوحة التحكم ›",
+  "Procurement Overview": "نظرة عامة على المشتريات",
+  "Every dirham. Every site. Real time.": "كل درهم. كل موقع. في الوقت الفعلي.",
+  "Company-wide MRO spend across all 42 sites — June 2026.": "إنفاق MRO على مستوى الشركة عبر جميع المواقع الـ42 — يونيو 2026.",
+  "MRO spend · MTD": "إنفاق MRO · منذ بداية الشهر",
+  "AED 412,780": "412,780 د.إ",
+  "▼ 9.2% vs May": "▼ 9.2% مقارنة بمايو",
+  "Open POs": "أوامر شراء مفتوحة",
+  "3 awaiting approval": "3 بانتظار الموافقة",
+  "Avg. savings vs old pricing": "متوسط التوفير مقابل الأسعار القديمة",
+  "▲ AED 93K YTD": "▲ 93 ألف د.إ منذ بداية السنة",
+  "On-time delivery": "التسليم في الوقت المحدد",
+  "▲ 1.1 pts": "▲ 1.1 نقطة",
+  "Monthly spend trend": "اتجاه الإنفاق الشهري",
+  "Jan – Jun 2026": "يناير – يونيو 2026",
+  "Jan": "يناير",
+  "Feb": "فبراير",
+  "Mar": "مارس",
+  "Apr": "أبريل",
+  "May": "مايو",
+  "Jun": "يونيو",
+  "Spend trending down": "الإنفاق يتجه للانخفاض",
+  "▼ 19% since Feb": "▼ 19% منذ فبراير",
+  "while order volume grew 12% — unit-price savings compounding as more categories migrate to platform pricing.": "بينما زاد حجم الطلبات 12% — وفورات سعر الوحدة تتراكم مع انتقال المزيد من الفئات إلى تسعير المنصة.",
+  "Spend by category": "الإنفاق حسب الفئة",
+  "AED · MTD": "د.إ · منذ بداية الشهر",
+  "38%": "38%",
+  "24%": "24%",
+  "Plumbing & fittings": "السباكة والوصلات",
+  "Tools & other": "الأدوات وغيرها",
+  "Spend by site — top 5": "الإنفاق حسب الموقع — أعلى 5",
+  "View all 42 →": "عرض كل المواقع الـ42 ←",
+  "Marina Towers": "أبراج مارينا",
+  "AED 86K": "86 ألف د.إ",
+  "JLT Cluster D": "أبراج بحيرات جميرا، الكتلة D",
+  "AED 69K": "69 ألف د.إ",
+  "Business Bay 7": "الخليج التجاري 7",
+  "AED 57K": "57 ألف د.إ",
+  "DIP Warehouse": "مستودع مجمع دبي للاستثمار",
+  "AED 43K": "43 ألف د.إ",
+  "Al Barsha Mall": "البرشاء مول",
+  "AED 36K": "36 ألف د.إ",
+  "Business Bay 7 flagged": "تم وضع علامة على الخليج التجاري 7",
+  "amber": "تنبيه أصفر",
+  ": PPE spend 31% above fleet average — review at next QBR.": ": إنفاق معدات الوقاية أعلى بـ31% من متوسط المحفظة — للمراجعة في الاجتماع الربعي القادم.",
+  "Pending deliveries": "التسليمات المعلقة",
+  "12 in transit": "12 قيد النقل",
+  "Nitrile gloves ×250 boxes": "قفازات نيتريل ×250 علبة",
+  "Gulf Safety → 8 sites · PO-2611": "جلف سيفتي ← 8 مواقع · PO-2611",
+  "TODAY": "اليوم",
+  "Pump seals & gaskets kit": "طقم موانع تسرب وحشوات للمضخة",
+  "Falcon MRO → DIP Warehouse · PO-2609": "فالكون MRO ← مستودع DIP · PO-2609",
+  "LED tubes T8 ×340": "أنابيب LED T8 ×340",
+  "Emirates Ind. → Marina Towers · PO-2604": "الإمارات الصناعية ← أبراج مارينا · PO-2604",
+  "TOMORROW": "غداً",
+  "Janitorial monthly bundle": "حزمة النظافة الشهرية",
+  "Al Noor → 14 sites · PO-2601": "النور ← 14 موقعاً · PO-2601",
+  "Fire extinguisher refills ×22": "إعادة تعبئة طفايات حريق ×22",
+  "Petra General → Al Barsha Mall · PO-2588": "بترا العامة ← البرشاء مول · PO-2588",
+  "1 DAY LATE": "متأخر يوم واحد",
+  "Approval queue — 3 pending": "قائمة الموافقات — 3 معلقة",
+  "LED floodlights ×60 + drivers": "كشافات LED ×60 + مشغلات",
+  "Marina Towers · req. by K. Fernandes (Site Eng.)": "أبراج مارينا · طلبها K. Fernandes (مهندس موقع)",
+  "Supplier": "المورد",
+  "AED 14,900": "14,900 د.إ",
+  "within site budget": "ضمن ميزانية الموقع",
+  "Approve": "موافقة",
+  "Hold": "تعليق",
+  "Nitrile gloves PF-100 ×250 boxes": "قفازات نيتريل PF-100 ×250 علبة",
+  "All sites · auto-reorder rule #12": "كل المواقع · قاعدة إعادة الطلب التلقائي #12",
+  "AED 7,000": "7,000 د.إ",
+  "saves AED 2,750 vs old price": "يوفر 2,750 د.إ مقارنة بالسعر القديم",
+  "HVAC filters MERV-13 ×180": "فلاتر تكييف MERV-13 ×180",
+  "JLT Cluster D · exceeds monthly cap by 6%": "أبراج بحيرات جميرا، الكتلة D · يتجاوز الحد الشهري بـ6%",
+  "AED 21,300": "21,300 د.إ",
+  "needs CFO tier approval": "يتطلب موافقة المدير المالي",
+  "Escalate": "تصعيد",
+  "Mushtara demo · screen 2 of 3 · the control layer no GCC platform offers": "عرض مُشترى · الشاشة 2 من 3 · طبقة تحكم لا توفرها أي منصة خليجية",
+  "Settings ›": "الإعدادات ›",
+  "Plugs into the systems you already run.": "يتكامل مع الأنظمة التي تستخدمها بالفعل.",
+  "Purchase orders, invoices, and GRNs sync automatically — audit-ready by default.": "تتم مزامنة أوامر الشراء والفواتير وإشعارات استلام البضائع تلقائياً — جاهزة للتدقيق افتراضياً.",
+  "Connected systems": "الأنظمة المتصلة",
+  "PO · Invoice · Goods Receipt · Vendor master": "أمر شراء · فاتورة · استلام بضائع · ملف المورد الرئيسي",
+  "CONNECTED": "متصل",
+  "Available connector": "موصل متاح",
+  "CONNECT": "اتصال",
+  "Every synced document carries a full trail — requester, approver, timestamp, supplier invoice —": "كل مستند تتم مزامنته يحتوي على سجل كامل — مقدم الطلب، الموافق، الطابع الزمني، فاتورة المورد —",
+  "ready for your corporate tax auditor": "جاهز لمدقق ضريبة الشركات",
+  "Sync activity — last 7 days": "نشاط المزامنة — آخر 7 أيام",
+  "Thu": "الخميس",
+  "Fri": "الجمعة",
+  "Sat": "السبت",
+  "Sun": "الأحد",
+  "Mon": "الاثنين",
+  "Tue": "الثلاثاء",
+  "Today": "اليوم",
+  "Documents synced:": "المستندات المتزامنة:",
+  "1,148 this week": "1,148 هذا الأسبوع",
+  "Success rate:": "معدل النجاح:",
+  "Avg latency:": "متوسط زمن الاستجابة:",
+  "Sync settings": "إعدادات المزامنة",
+  "Auto-sync approved POs": "مزامنة أوامر الشراء المعتمدة تلقائياً",
+  "Push to SAP the moment approval completes": "إرسالها إلى SAP فور اكتمال الموافقة",
+  "3-way match enforcement": "تطبيق المطابقة الثلاثية",
+  "Block payment until PO = GRN = Invoice": "حظر الدفع حتى يتطابق أمر الشراء = الاستلام = الفاتورة",
+  "Sync supplier master data": "مزامنة بيانات الموردين الرئيسية",
+  "Keep vendor records aligned both ways": "إبقاء سجلات الموردين متطابقة في الاتجاهين",
+  "Sandbox mode": "وضع الاختبار",
+  "Test mappings without writing to production": "اختبار الربط دون الكتابة في بيئة الإنتاج",
+  "Live sync — PO-2618": "مزامنة مباشرة — PO-2618",
+  "PO approved": "تمت الموافقة على أمر الشراء",
+  "SAP B1": "SAP B1",
+  "PO created #45001982": "تم إنشاء أمر الشراء #45001982",
+  "Finance": "المالية",
+  "3-way match queued": "المطابقة الثلاثية في قائمة الانتظار",
+  "Document": "المستند",
+  "SAP Ref": "مرجع SAP",
+  "Time": "الوقت",
+  "Status": "الحالة",
+  "PO-2618 · LED floodlights": "PO-2618 · كشافات LED",
+  "SYNCING": "جارٍ المزامنة",
+  "PO-2617 · Pump seals": "PO-2617 · موانع تسرب المضخة",
+  "SYNCED": "تمت المزامنة",
+  "INV-8842 · Gulf Safety": "INV-8842 · جلف سيفتي",
+  "MATCHED": "مطابق",
+  "GRN-3307 · Falcon MRO": "GRN-3307 · فالكون MRO",
+  "PO-2616 · Cable trays": "PO-2616 · حوامل كابلات",
+  "Pending sync queue — 4 documents": "قائمة المزامنة المعلقة — 4 مستندات",
+  "Waiting on": "بانتظار",
+  "PO-2619 · Nitrile gloves ×250": "PO-2619 · قفازات نيتريل ×250",
+  "Approval (L. Haddad)": "موافقة (L. Haddad)",
+  "QUEUED": "في الانتظار",
+  "PO-2620 · HVAC filters ×180": "PO-2620 · فلاتر تكييف ×180",
+  "CFO-tier approval": "موافقة مستوى المدير المالي",
+  "INV-8843 · Emirates Ind.": "INV-8843 · الإمارات الصناعية",
+  "GRN confirmation": "تأكيد استلام البضائع",
+  "INV-8839 · Petra General": "INV-8839 · بترا العامة",
+  "Price mismatch AED 84 — review": "فرق سعر 84 د.إ — مراجعة",
+  "EXCEPTION": "استثناء",
+  "Category → GL account mapping": "ربط الفئة → حساب الأستاذ العام",
+  "Safety consumables": "مستهلكات السلامة",
+  "AUTO": "تلقائي",
+  "Building maintenance": "صيانة المباني",
+  "Cleaning & housekeeping": "النظافة والتدبير",
+  "Tools & equipment": "الأدوات والمعدات",
+  "Small assets (capitalized)": "أصول صغيرة (مرسملة)",
+  "Cost centers assigned per site automatically — Marina Towers → CC-1104, JLT Cluster D → CC-1108. Every line lands in the right ledger without manual coding.": "يتم تعيين مراكز التكلفة تلقائياً حسب الموقع — أبراج مارينا ← CC-1104، أبراج بحيرات جميرا الكتلة D ← CC-1108. كل بند يصل إلى الحساب الصحيح دون ترميز يدوي.",
+  "Mushtara demo · screen 3 of 3 · ERP integration — the Month 12–18 roadmap, made tangible": "عرض مُشترى · الشاشة 3 من 3 · تكامل ERP — خارطة طريق الشهر 12–18 بصورة ملموسة"
+};
+const AR_VALUE = {
+  "nitrile gloves — powder free, box of 100": "قفازات نيتريل — بدون بودرة، علبة 100"
+};
+const AR_TOAST = {
+  "Added to PO draft — <b>AED 28.00</b> · Gulf Safety Trading": "تمت الإضافة إلى مسودة أمر الشراء — <b>28.00 د.إ</b> · جلف سيفتي للتجارة",
+  "Added to PO draft — <b>AED 31.00</b> · Emirates Industrial": "تمت الإضافة إلى مسودة أمر الشراء — <b>31.00 د.إ</b> · الإمارات الصناعية",
+  "Added to PO draft — <b>AED 34.00</b> · Al Noor Hardware": "تمت الإضافة إلى مسودة أمر الشراء — <b>34.00 د.إ</b> · النور للعدد",
+  "Added to PO draft — <b>AED 37.00</b> · Falcon MRO": "تمت الإضافة إلى مسودة أمر الشراء — <b>37.00 د.إ</b> · فالكون MRO",
+  "Added to PO draft — <b>AED 41.00</b> · Petra General": "تمت الإضافة إلى مسودة أمر الشراء — <b>41.00 د.إ</b> · بترا العامة",
+  "Reorder started — <b>WD-40 400ml ×48</b>": "بدأت إعادة الطلب — <b>WD-40 400 مل ×48</b>",
+  "Reorder started — <b>Cable ties 300mm ×20 bags</b>": "بدأت إعادة الطلب — <b>ربطات كابلات 300 مم ×20 كيساً</b>",
+  "Reorder started — <b>MERV-8 filters ×36</b>": "بدأت إعادة الطلب — <b>فلاتر MERV-8 ×36</b>",
+  "Reorder started — <b>Safety goggles ×60</b>": "بدأت إعادة الطلب — <b>نظارات سلامة ×60</b>",
+  "Reorder started — <b>Degreaser 5L ×24</b>": "بدأت إعادة الطلب — <b>مزيل شحوم 5 لتر ×24</b>",
+  "PO-2619 approved · routed to <b>Gulf Safety Trading</b>": "تمت الموافقة على PO-2619 · تم توجيهه إلى <b>جلف سيفتي للتجارة</b>",
+  "PO-2620 escalated to <b>CFO approval tier</b>": "تم تصعيد PO-2620 إلى <b>مستوى موافقة المدير المالي</b>",
+  "NetSuite connector — <b>available on Enterprise tier</b>": "موصل NetSuite — <b>متاح في باقة المؤسسات</b>",
+  "Dynamics connector — <b>available on Enterprise tier</b>": "موصل Dynamics — <b>متاح في باقة المؤسسات</b>",
+  "PO-2618 approved — <b>syncing to SAP Business One</b>. See Integrations tab.": "تمت الموافقة على PO-2618 — <b>جارٍ المزامنة مع SAP Business One</b>. راجع تبويب التكاملات.",
+  "English interface restored": "تمت استعادة الواجهة الإنجليزية",
+  "Arabic interface enabled": "تم تفعيل الواجهة العربية"
+};
+
+let currentLang='en';
+let translatableTextNodes=[];
+let translatableInputs=[];
+
+function captureLanguageLayer(){
+  const walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode(node){
+      const parent=node.parentElement;
+      if(!parent || ['SCRIPT','STYLE','NOSCRIPT'].includes(parent.tagName)) return NodeFilter.FILTER_REJECT;
+      return node.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    }
+  });
+  let node;
+  while((node=walker.nextNode())){
+    const raw=node.nodeValue;
+    const trimmed=raw.trim();
+    translatableTextNodes.push({
+      node,
+      en:trimmed,
+      lead:(raw.match(/^\s*/) || [''])[0],
+      trail:(raw.match(/\s*$/) || [''])[0]
+    });
+  }
+  document.querySelectorAll('input[value]').forEach(input=>{
+    translatableInputs.push({input, en:input.value});
+  });
+}
+
+function applyLang(lang){
+  currentLang=lang;
+  const isAr=lang==='ar';
+  document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+  document.documentElement.lang = isAr ? 'ar' : 'en';
+  document.title = isAr ? (AR_TEXT['Mushtara — Procurement Operating System'] || document.title) : 'Mushtara — Procurement Operating System';
+
+  translatableTextNodes.forEach(item=>{
+    const translated = isAr ? (AR_TEXT[item.en] || item.en) : item.en;
+    item.node.nodeValue = item.lead + translated + item.trail;
+  });
+  translatableInputs.forEach(item=>{
+    item.input.value = isAr ? (AR_VALUE[item.en] || item.en) : item.en;
+  });
+}
+
+function go(n){
+  for(let i=1;i<=3;i++){
+    document.getElementById('s'+i).classList.toggle('active', i===n);
+    document.getElementById('nav'+i).classList.toggle('active', i===n);
+  }
+  window.scrollTo({top:0});
+}
+let t;
+function toast(msg){
+  const el=document.getElementById('toast');
+  const out=(currentLang==='ar' && AR_TOAST[msg]) ? AR_TOAST[msg] : msg;
+  el.innerHTML=out; el.classList.add('show');
+  clearTimeout(t); t=setTimeout(()=>el.classList.remove('show'),2600);
+}
+function approve(n){
+  const a=document.getElementById('act'+n);
+  a.innerHTML = currentLang==='ar'
+    ? '<span class="approvedmark">✓ تمت الموافقة · جارٍ المزامنة مع SAP</span>'
+    : '<span class="approvedmark">✓ Approved · syncing to SAP</span>';
+  toast('PO-2618 approved — <b>syncing to SAP Business One</b>. See Integrations tab.');
+}
+function toggleLang(){
+  const en=document.getElementById('len'), ar=document.getElementById('lar');
+  const toAr=currentLang!=='ar';
+  en.classList.toggle('on',!toAr); ar.classList.toggle('on',toAr);
+  applyLang(toAr ? 'ar' : 'en');
+  toast(toAr ? 'Arabic interface enabled' : 'English interface restored');
+}
+
+captureLanguageLayer();
+document.addEventListener('keydown',e=>{ if(['1','2','3'].includes(e.key)) go(+e.key); });
+</script>
+</body>
+</html>
